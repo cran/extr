@@ -41,6 +41,8 @@
 #' @param alpha Numeric. Significance level \eqn{\alpha}\,=\,1\,-\,CL.
 #' @param prob_fun Function. One of \code{ext_prob_di},
 #'   \code{log_ext_prob_di}, \code{log_ext_comp_di}.
+#' @param x An \code{ext_di} object with stored confidence limits and
+#'   display modes, used only by \code{ci_wz_format_di}.
 #' @param digits Integer. Significant digits for formatting (used only by
 #'   \code{ci_wz_format_di}).
 #'
@@ -49,9 +51,8 @@
 #' distributions for the transformed statistics \eqn{w} and \eqn{z},
 #' then combining them to form bounds on \eqn{G(w,z)}.
 #'
-#' Exact confidence intervals for \eqn{w} and \eqn{z} are obtained by
-#' numerically solving the noncentral-\eqn{t} quantile equations
-#' corresponding to the observed statistics.
+#' The marginal limits are obtained by numerical inversion using
+#' 48-point Gauss-Legendre quadrature for the noncentral-\eqn{t} tails.
 #'
 #' The CI for \eqn{G(w,z)} is then approximated by
 #' \deqn{
@@ -61,9 +62,11 @@
 #' where \eqn{\overline{w}}, \eqn{\underline{w}},
 #' \eqn{\overline{z}}, and \eqn{\underline{z}} are the upper and lower
 #' confidence limits for \eqn{w} and \eqn{z}, respectively.
-#' Across the full parameter space, this approach achieves near-nominal
-#' coverage. When $z$ is large and positive, $G$ depends only on $w$, so
-#' exact CIs are available.
+#' If \eqn{G} fails to decrease along the diagonal from the upper left
+#' to the lower right, use the range over the rectangle restricted to
+#' \eqn{w+z>0}. Its minimum is at the upper right and its maximum is at
+#' the lower left. If the lower left lies on or outside the boundary,
+#' the upper limit is the limiting value 1. Coverage is approximate.
 #'
 #' The argument \code{prob_fun} selects which probability is evaluated:
 #' \itemize{
@@ -83,7 +86,7 @@
 #'
 #' @author Hiroshi Hakoyama, \email{hiroshi.hakoyama@gmail.com}
 #'
-#' @importFrom stats pt uniroot
+#' @importFrom stats uniroot
 #'
 #' @keywords internal
 #'
@@ -94,48 +97,61 @@ NULL
 #' @rdname wz_ci_di
 confidence_interval_wz_di <- function(mu, xd, s, th, tq, qq, alpha,
                                       prob_fun = ext_prob_di) {
+  limits <- wz_limits_di(mu, xd, s, th, tq, qq, alpha)
+  ci_from_limits_di(limits, prob_fun)
+}
+
+wz_limits_di <- function(mu, xd, s, th, tq, qq, alpha) {
   den1 <- sqrt(s * th)
   w_est <- (mu * th + xd) / den1
   z_est <- (- mu * th + xd) / den1
   df <- qq - 1
   const1 <- sqrt((qq - 1) * tq / (qq * th))
   const2 <- sqrt(tq / th)
-  find_cl <- function(est, a, lower_tail, width = 10) {
-    t_obs <- const1 * est
-    f <- function(x) stats::pt(t_obs, df, const2 * x, lower_tail) - a
-    d_est <- est / width + 1
-    stats::uniroot(f, c(- d_est + est, d_est + est), extendInt = "yes",
-                   tol = 1e-14)$root
+  w <- nct_limits(const1 * w_est, df, alpha) / const2
+  z <- nct_limits(const1 * z_est, df, alpha) / const2
+
+  # Test the derivative at the lower right of the w-z diagonal.
+  m <- (z[2L] - z[1L]) / (w[2L] - w[1L])
+  four <- m > 1 && (m - 1) * normal_excess_di(z[1L]) > w[2L] + z[1L]
+  list(w = w, z = z, four = four,
+       boundary = four && w[1L] + z[1L] <= 0)
+}
+
+# phi(z) / Phi(-z) - z. Avoid subtracting two large, nearly equal terms.
+normal_excess_di <- function(z) {
+  if (z <= 10) {
+    return(exp(dnorm(z, log = TRUE) - pnorm(-z, log.p = TRUE)) - z)
   }
-  lower_cl_w <- find_cl(w_est, alpha / 2, lower_tail = FALSE)
-  upper_cl_w <- find_cl(w_est, alpha / 2, lower_tail = TRUE)
-  lower_cl_z <- find_cl(z_est, alpha / 2, lower_tail = FALSE)
-  upper_cl_z <- find_cl(z_est, alpha / 2, lower_tail = TRUE)
-  if (identical(prob_fun, log_ext_comp_di)) {
-    lower_cl_p <- prob_fun(lower_cl_w, upper_cl_z)
-    upper_cl_p <- prob_fun(upper_cl_w, lower_cl_z)
+  e <- 0
+  for (k in 18:1) e <- k / (z + e)
+  e
+}
+
+ci_from_limits_di <- function(limits, prob_fun) {
+  w <- limits$w
+  z <- if (limits$four) rev(limits$z) else limits$z
+  log_q <- identical(prob_fun, log_ext_comp_di)
+
+  # Pair (w_U, w_L) with (z_L, z_U) or, for the rectangle, (z_U, z_L).
+  lo <- prob_fun(w[2L], z[1L])
+  if (limits$boundary) {
+    # At w + z = 0 the limiting values are G = 1, log G = 0, log Q = -Inf.
+    if (log_q) return(c(-Inf, lo))
+    hi <- if (identical(prob_fun, log_ext_prob_di)) 0 else 1
   } else {
-    lower_cl_p <- prob_fun(upper_cl_w, lower_cl_z)
-    upper_cl_p <- prob_fun(lower_cl_w, upper_cl_z)
+    hi <- prob_fun(w[1L], z[2L])
   }
-  c(lower_cl_p, upper_cl_p)
+  if (log_q) c(hi, lo) else c(lo, hi)
 }
 
 #' @rdname wz_ci_di
-ci_wz_format_di <- function(mu, xd, s, th, tq, qq, alpha,
-                            digits = 5L) {
-  ci_linear_g <- confidence_interval_wz_di(
-    mu, xd, s, th, tq, qq, alpha, prob_fun = ext_prob_di
-  )
-  ci_log_g <- confidence_interval_wz_di(
-    mu, xd, s, th, tq, qq, alpha, prob_fun = log_ext_prob_di
-  )
-  ci_log_q <- confidence_interval_wz_di(
-    mu, xd, s, th, tq, qq, alpha, prob_fun = log_ext_comp_di
-  )
-
-  repr_lower <- repr_mode(ci_linear_g[[1]])
-  repr_upper <- repr_mode(ci_linear_g[[2]])
+ci_wz_format_di <- function(x, digits = 5L) {
+  ci_linear_g <- x$ci_linear_g
+  ci_log_g <- x$ci_log_g
+  ci_log_q <- x$ci_log_q
+  repr_lower <- x$repr_lower
+  repr_upper <- x$repr_upper
 
   digits <- as.integer(digits)
 
@@ -145,6 +161,9 @@ ci_wz_format_di <- function(mu, xd, s, th, tq, qq, alpha,
     ci_linear_g = ci_linear_g, ci_log_g = ci_log_g,
     ci_log_q = ci_log_q, digits = digits
   )
+  if (repr_upper == "linear_G" && ci_linear_g[[2L]] == 1) {
+    return(c(lower = lower_str, upper = "1"))
+  }
   upper_str <- format_by_mode(
     mode = repr_upper, kind = "upper",
     linear_g = NA_real_, log_g = NA_real_, log_q = NA_real_,

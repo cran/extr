@@ -1,3 +1,31 @@
+# extr 1.2.0
+
+## Confidence intervals
+
+* The w-z method now uses 48-point Gauss-Legendre quadrature to invert
+  the noncentral t distribution. This improves numerical accuracy for large
+  noncentrality parameters, including cases with very small extinction
+  probabilities.
+* If the extinction probability fails to decrease along the usual diagonal,
+  the interval now spans the range over the admissible part of the rectangle
+  defined by the marginal confidence limits. This prevents reversed bounds.
+  The upper limit is 1 if the rectangle reaches the boundary where w + z = 0.
+  Coverage remains approximate.
+
+## Computation and display
+
+* The three probability scales share one set of marginal confidence limits.
+* Printing an object returned by `ext_di()` now uses the stored point estimate
+  and confidence limits. The `digits` argument still controls display precision.
+* When the estimated variance is zero, `ext_di()` now reports the same
+  variance error whether `qq_plot` is `TRUE` or `FALSE`.
+* The public arguments, result fields and variance estimators are unchanged.
+
+## Documentation
+
+* Updated the references to Hakoyama (2026) in the help and on the package
+  website to cite the published article in *Methods in Ecology and Evolution*.
+
 # extr 1.1.1 (2026-06-09)
 
 ## Changes in 1.1.1

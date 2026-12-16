@@ -31,7 +31,9 @@
 #' S3 method that prints a formatted summary for an \code{ext_di} object.
 #' The output includes the plug-in extinction probability and its CI,
 #' method-specific parameter estimates, a brief data summary,
-#' and input settings.
+#' and input settings. The method formats the point estimate and confidence
+#' limits stored in the object. To update an earlier analysis, run
+#' \code{ext_di()} again on the original observations.
 #'
 #' @param x An object of class \code{"ext_di"} as returned by
 #'   \code{\link{ext_di}}.
@@ -54,16 +56,8 @@ print.ext_di <- function(x, digits = NULL, ...) {
   fmt_num <- function(val, k = digits) formatC(val, digits = k, format = "g")
 
   # ---------- strings ----------
-  w <- w_statistic(x$Growth.rate, x$xd, x$Variance, x$th)
-  z <- z_statistic(x$Growth.rate, x$xd, x$Variance, x$th)
-  p_str <- ext_prob_format_di(w, z, digits = digits)
-
-  # CI only (no point here)
-  ci_fmt <- ci_wz_format_di(
-    mu = x$Growth.rate, xd = x$xd, s = x$Variance,
-    th = x$th, tq = x$tq, qq = x$qq, alpha = x$alpha,
-    digits = digits
-  )
+  p_str <- ext_prob_format_di(x, digits = digits)
+  ci_fmt <- ci_wz_format_di(x, digits = digits)
   pr_ci <- paste0("(", ci_fmt["lower"], ", ", ci_fmt["upper"], ")")
 
   method <- x$method

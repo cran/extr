@@ -74,9 +74,9 @@ either a naive MLE variance estimator or an
 observation-error-and-autocovariance-robust (OEAR) estimator, then evaluates
 extinction risk over a horizon \eqn{t^{\ast}} with confidence intervals
 from the \eqn{w}--\eqn{z} method.
-In the observation-error-free setting, the naive \eqn{w}--\eqn{z} interval
-achieves near-nominal coverage, while OEAR can be more robust under additive
-observation error and unknown short-run autocovariance.
+If the extinction probability fails to decrease along the usual
+diagonal, the interval uses the full range over the admissible part
+of the marginal confidence rectangle. Coverage is approximate.
 }
 \details{
 Population dynamics follow \deqn{dX=\mu\,dt+\sigma\,dW,} where
@@ -92,7 +92,7 @@ according to \code{method}:
 (Dennis et al., 1991).
 \item \code{oear}: uses an observation-error-and-autocovariance-robust
 (OEAR) HAC long-run-variance estimator with AR(1) pre-whitening and a
-Bartlett kernel (Hakoyama, in press).
+Bartlett kernel (Hakoyama, 2026).
 }
 
 For \code{method = "oear"}, robustness to additive observation error relies
@@ -102,7 +102,15 @@ autocovariance comes from HAC estimation of long-run variance.
 
 Extinction probability is then computed as \eqn{G(w,z)}
 (Lande and Orzack, 1988), and confidence intervals are constructed using
-the \eqn{w}--\eqn{z} method (Hakoyama, in press).
+the \eqn{w}--\eqn{z} method (Hakoyama, 2026).
+
+Version 1.2.0 adds 48-point Gauss-Legendre quadrature for noncentral
+\eqn{t} inversion and a four-corner rule for a nonmonotone or increasing
+diagonal. In that case, the minimum is at the upper right. The maximum
+is at the lower left if it satisfies \eqn{w+z>0}. Otherwise the upper
+limit is 1. The rule prevents reversed limits, but coverage can differ
+from the nominal level, particularly for short prediction horizons
+relative to the observation interval.
 }
 \examples{
 # Example from Dennis et al. (1991), Yellowstone grizzly bears.
@@ -152,26 +160,26 @@ ext_di(dat_with_na, th = 100, ne = 10, method = "oear")
 
 }
 \references{
-Andrews, D. W. K. (1991). Heteroskedasticity and autocorrelation consistent
+Andrews, D. W. K. (1991) Heteroskedasticity and autocorrelation consistent
 covariance matrix estimation. \emph{Econometrica}, 59(3), 817-858.
 
 Dennis, B., Munholland, P.L., and Scott, J.M. (1991) Estimation of growth
 and extinction parameters for endangered species. \emph{Ecological Monographs},
 61, 115-143.
 
-Hakoyama, H. Confidence intervals for extinction risk: validating
+Hakoyama, H. (2026) Confidence intervals for extinction risk: Validating
 population viability analysis with limited data. \emph{Methods in Ecology and
-Evolution}. In press.
+Evolution}, 17, 1837-1850. doi:10.1111/2041-210X.70294.
 Preprint, doi:10.48550/arXiv.2509.09965
 
 Lande, R. and Orzack, S.H. (1988) Extinction dynamics of age-structured
 populations in a fluctuating environment. \emph{Proceedings of the National
 Academy of Sciences}, 85(19), 7418–7421.
 
-McNamara, J. M. and Harding, K. C. (2004). Measurement error and estimates
+McNamara, J. M. and Harding, K. C. (2004) Measurement error and estimates
 of population extinction risk. \emph{Ecology Letters}, 7(1), 16-20.
 
-Newey, W. K. and West, K. D. (1987). A simple, positive semi-definite,
+Newey, W. K. and West, K. D. (1987) A simple, positive semi-definite,
 heteroskedasticity and autocorrelation consistent covariance matrix.
 \emph{Econometrica}, 55(3), 703-708.
 }

@@ -1,6 +1,6 @@
 Package: extr
 Title: Extinction Risk Estimation
-Version: 1.1.1
+Version: 1.2.0
 Authors@R: 
     person("Hiroshi", "Hakoyama", , "hiroshi.hakoyama@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0001-7464-0754"))
@@ -9,13 +9,16 @@ Description: Estimates extinction risk from population time series under a
     observation-error-and-autocovariance-robust estimators, with
     confidence intervals based on the w-z method.
 License: BSD_2_clause + file LICENSE
+Config/roxygen2/version: 8.1.2
 Encoding: UTF-8
 Language: en-US
-RoxygenNote: 8.0.0
+URL: https://hakoyamah.github.io/extr/,
+        https://github.com/hakoyamah/extr
+BugReports: https://github.com/hakoyamah/extr/issues
 NeedsCompilation: no
-Packaged: 2026-06-09 07:19:08 UTC; hako
+Packaged: 2026-12-16 05:21:33 UTC; hako
 Author: Hiroshi Hakoyama [aut, cre, cph] (ORCID:
     <https://orcid.org/0000-0001-7464-0754>)
 Maintainer: Hiroshi Hakoyama <hiroshi.hakoyama@gmail.com>
 Repository: CRAN
-Date/Publication: 2026-06-09 07:30:02 UTC
+Date/Publication: 2026-12-16 05:40:16 UTC

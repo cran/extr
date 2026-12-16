@@ -171,6 +171,21 @@ extr_test_8_oear_nonpositive_s <- function() {
                   conditionMessage(err), fixed = TRUE))
 }
 
+extr_test_9_qq_zero_variance <- function() {
+  dat <- data.frame(time = 0:2, population = c(3, 3, 3))
+  expected <- "Non-positive or non-finite variance estimate"
+  for (method in c("naive", "oear")) {
+    for (qq_plot in c(FALSE, TRUE)) {
+      err <- tryCatch(
+        ext_di(dat, method = method, qq_plot = qq_plot),
+        error = identity
+      )
+      stopifnot(inherits(err, "error"),
+                startsWith(conditionMessage(err), expected))
+    }
+  }
+}
+
 # --- runner with summary ---
 all_extr_tests <- function() {
   passed <- TRUE
@@ -183,6 +198,7 @@ all_extr_tests <- function() {
     extr_test_6()
     extr_test_7_oear()
     extr_test_8_oear_nonpositive_s()
+    extr_test_9_qq_zero_variance()
   }, error = function(e) {
     passed <<- FALSE
     message("Test failed: ", conditionMessage(e))

@@ -35,9 +35,9 @@
 #' observation-error-and-autocovariance-robust (OEAR) estimator, then evaluates
 #' extinction risk over a horizon \eqn{t^{\ast}} with confidence intervals
 #' from the \eqn{w}--\eqn{z} method.
-#' In the observation-error-free setting, the naive \eqn{w}--\eqn{z} interval
-#' achieves near-nominal coverage, while OEAR can be more robust under additive
-#' observation error and unknown short-run autocovariance.
+#' If the extinction probability fails to decrease along the usual
+#' diagonal, the interval uses the full range over the admissible part
+#' of the marginal confidence rectangle. Coverage is approximate.
 #'
 #' @param dat Data frame with two numeric columns: time (strictly increasing)
 #'   and population size. Column names are not restricted.
@@ -74,7 +74,7 @@
 #'   (Dennis et al., 1991).
 #'   \item \code{oear}: uses an observation-error-and-autocovariance-robust
 #'   (OEAR) HAC long-run-variance estimator with AR(1) pre-whitening and a
-#'   Bartlett kernel (Hakoyama, in press).
+#'   Bartlett kernel (Hakoyama, 2026).
 #' }
 #'
 #' For \code{method = "oear"}, robustness to additive observation error relies
@@ -84,7 +84,15 @@
 #'
 #' Extinction probability is then computed as \eqn{G(w,z)}
 #' (Lande and Orzack, 1988), and confidence intervals are constructed using
-#' the \eqn{w}--\eqn{z} method (Hakoyama, in press).
+#' the \eqn{w}--\eqn{z} method (Hakoyama, 2026).
+#'
+#' Version 1.2.0 adds 48-point Gauss-Legendre quadrature for noncentral
+#' \eqn{t} inversion and a four-corner rule for a nonmonotone or increasing
+#' diagonal. In that case, the minimum is at the upper right. The maximum
+#' is at the lower left if it satisfies \eqn{w+z>0}. Otherwise the upper
+#' limit is 1. The rule prevents reversed limits, but coverage can differ
+#' from the nominal level, particularly for short prediction horizons
+#' relative to the observation interval.
 #'
 #' @return A list (class \code{"ext_di"} when \code{formatted=TRUE}) containing
 #'   extinction-risk estimates and diagnostics.
@@ -106,26 +114,26 @@
 #'   plug-in approximations for \code{method="oear"}.
 #'
 #' @references
-#' Andrews, D. W. K. (1991). Heteroskedasticity and autocorrelation consistent
+#' Andrews, D. W. K. (1991) Heteroskedasticity and autocorrelation consistent
 #' covariance matrix estimation. *Econometrica*, 59(3), 817-858.
 #'
 #' Dennis, B., Munholland, P.L., and Scott, J.M. (1991) Estimation of growth
 #' and extinction parameters for endangered species. *Ecological Monographs*,
 #' 61, 115-143.
 #'
-#' Hakoyama, H. Confidence intervals for extinction risk: validating
+#' Hakoyama, H. (2026) Confidence intervals for extinction risk: Validating
 #' population viability analysis with limited data. *Methods in Ecology and
-#' Evolution*. In press.
+#' Evolution*, 17, 1837-1850. doi:10.1111/2041-210X.70294.
 #' Preprint, doi:10.48550/arXiv.2509.09965
 #'
 #' Lande, R. and Orzack, S.H. (1988) Extinction dynamics of age-structured
 #' populations in a fluctuating environment. *Proceedings of the National
 #' Academy of Sciences*, 85(19), 7418–7421.
 #'
-#' McNamara, J. M. and Harding, K. C. (2004). Measurement error and estimates
+#' McNamara, J. M. and Harding, K. C. (2004) Measurement error and estimates
 #' of population extinction risk. *Ecology Letters*, 7(1), 16-20.
 #'
-#' Newey, W. K. and West, K. D. (1987). A simple, positive semi-definite,
+#' Newey, W. K. and West, K. D. (1987) A simple, positive semi-definite,
 #' heteroskedasticity and autocorrelation consistent covariance matrix.
 #' *Econometrica*, 55(3), 703-708.
 #'
@@ -235,12 +243,6 @@ ext_di <- function(dat, ne = 1, th = 100, alpha = 0.05, unit = "years",
     sum((1 / tau) * (delta_log_n - mu * tau)^2) / (2 * s)
   aic <- - 2 * lnl + 2 * 2
 
-  if (qq_plot && method == "naive") {
-    z_vals <- (delta_log_n - mu * tau) / (sqrt(s) * sqrt(tau))
-    qqnorm(z_vals)
-    qqline(z_vals)
-  }
-
   if (method == "naive") {
     method_diag <- NULL
     variance_name <- "Variance"
@@ -265,6 +267,12 @@ ext_di <- function(dat, ne = 1, th = 100, alpha = 0.05, unit = "years",
     )
   }
 
+  if (qq_plot && method == "naive") {
+    z_vals <- (delta_log_n - mu * tau) / (sqrt(s) * sqrt(tau))
+    qqnorm(z_vals)
+    qqline(z_vals)
+  }
+
   lower_cl_s <- qq * s / qchisq(1 - alpha / 2, qq - 1)
   upper_cl_s <- qq * s / qchisq(alpha / 2, qq - 1)
 
@@ -275,19 +283,15 @@ ext_di <- function(dat, ne = 1, th = 100, alpha = 0.05, unit = "years",
   log_g <- log_ext_prob_di(ww, zz)
   log_q <- log_ext_comp_di(ww, zz)
 
-  ci_linear_g <- confidence_interval_wz_di(
-    mu, xd, s, th, tq, qq, alpha, prob_fun = ext_prob_di
-  )
-  ci_log_g <- confidence_interval_wz_di(
-    mu, xd, s, th, tq, qq, alpha, prob_fun = log_ext_prob_di
-  )
-  ci_log_q <- confidence_interval_wz_di(
-    mu, xd, s, th, tq, qq, alpha, prob_fun = log_ext_comp_di
-  )
+  limits <- wz_limits_di(mu, xd, s, th, tq, qq, alpha)
+  ci_linear_g <- ci_from_limits_di(limits, ext_prob_di)
+  ci_log_g <- ci_from_limits_di(limits, log_ext_prob_di)
+  ci_log_q <- ci_from_limits_di(limits, log_ext_comp_di)
 
   repr_point <- repr_mode(linear_g)
   repr_lower <- repr_mode(ci_linear_g[[1]])
-  repr_upper <- repr_mode(ci_linear_g[[2]])
+  # An exact boundary limit of 1 has log Q = -Inf. Print it directly.
+  repr_upper <- if (limits$boundary) "linear_G" else repr_mode(ci_linear_g[[2]])
 
   results <- list(method = method,
                   method_diag = method_diag,

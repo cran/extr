@@ -1,5 +1,5 @@
 # $Id: $
-# Copyright (c) 2013-2025 Hiroshi Hakoyama
+# Copyright (c) 2013-2026 Hiroshi Hakoyama
 #
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions are
@@ -44,8 +44,8 @@
 #' (i) For large \eqn{z}, rewrite the product
 #' \eqn{\exp((z^2-w^2)/2)\,\Phi(-z)} via the Mills ratio and replace it by an
 #' 8-term asymptotic series when \eqn{z \ge 19}.
-#' (ii) On the log scale, use log-sum-exp and a stable log-difference
-#' (\code{log1mexp}) built from \code{log1p}/\code{expm1} to retain tail info.
+#' (ii) On the log scale, evaluate the sum for \eqn{G} and the difference
+#' for \eqn{Q} using \code{log1p}.
 #'
 #' \strong{Domain.} Scalar inputs are assumed and require \eqn{w+z>0}.
 #'
@@ -54,14 +54,16 @@
 #'   \item \code{ext_prob_di(w,z)}: returns \eqn{G(w,z)} (linear scale).
 #'   \item \code{log_ext_prob_di(w,z)}: returns \eqn{\log G(w,z)}.
 #'   \item \code{log_ext_comp_di(w,z)}: returns \eqn{\log Q(w,z)}.
-#'   \item \code{ext_prob_format_di(w,z,digits)}: formats a point estimate
-#'     using \code{repr_mode()} and \code{format_by_mode()}.
+#'   \item \code{ext_prob_format_di(x,digits)}: formats the stored point
+#'     estimate using its saved display mode.
 #' }
 #'
 #' @param w Numeric; transformed parameter
 #'   \eqn{w=(\mu t+x_d)/(\sigma\sqrt{t})}.
 #' @param z Numeric; transformed parameter
 #'   \eqn{z=(-\mu t+x_d)/(\sigma\sqrt{t})}.
+#' @param x An \code{ext_di} object with the stored point estimate and
+#'   display mode, used only by \code{ext_prob_format_di}.
 #' @param digits Integer; significant digits for formatting (only for
 #'   \code{ext_prob_format_di}).
 #'
@@ -126,17 +128,14 @@ log_ext_comp_di <- function(w, z) {
 
 # --- formatted G(w, z) ---
 #' @rdname extinction_probability_di
-ext_prob_format_di <- function(w, z, digits = 5L) {
-  if (w + z <= 0) {
+ext_prob_format_di <- function(x, digits = 5L) {
+  # For positive variance and horizon, w + z has the sign of xd.
+  if (x$xd <= 0) {
     stop("Invalid input: require w+z > 0")
   }
-  linear_g <- ext_prob_di(w, z)
-  log_g <- log_ext_prob_di(w, z)
-  log_q <- log_ext_comp_di(w, z)
-  mode <- repr_mode(linear_g)
   format_by_mode(
-    mode = mode, kind = "point",
-    linear_g = linear_g, log_g = log_g, log_q = log_q,
+    mode = x$repr_point, kind = "point",
+    linear_g = x$linear_g, log_g = x$log_g, log_q = x$log_q,
     ci_linear_g = c(NA_real_, NA_real_),
     ci_log_g = c(NA_real_, NA_real_),
     ci_log_q = c(NA_real_, NA_real_),

@@ -8,6 +8,15 @@
 \description{
 Estimates extinction risk from population time series under a drifted Wiener process using MLE and observation-error-and-autocovariance-robust estimators, with confidence intervals based on the w-z method.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://hakoyamah.github.io/extr/}
+  \item \url{https://github.com/hakoyamah/extr}
+  \item Report bugs at \url{https://github.com/hakoyamah/extr/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Hiroshi Hakoyama \email{hiroshi.hakoyama@gmail.com} (\href{https://orcid.org/0000-0001-7464-0754}{ORCID}) [copyright holder]
 

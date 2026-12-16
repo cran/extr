@@ -22,6 +22,8 @@ Invisibly returns \code{x} after printing the formatted results.
 S3 method that prints a formatted summary for an \code{ext_di} object.
 The output includes the plug-in extinction probability and its CI,
 method-specific parameter estimates, a brief data summary,
-and input settings.
+and input settings. The method formats the point estimate and confidence
+limits stored in the object. To update an earlier analysis, run
+\code{ext_di()} again on the original observations.
 }
 \keyword{internal}

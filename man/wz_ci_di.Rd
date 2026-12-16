@@ -8,7 +8,7 @@
 \usage{
 confidence_interval_wz_di(mu, xd, s, th, tq, qq, alpha, prob_fun = ext_prob_di)
 
-ci_wz_format_di(mu, xd, s, th, tq, qq, alpha, digits = 5L)
+ci_wz_format_di(x, digits = 5L)
 }
 \arguments{
 \item{mu}{Numeric. Estimated growth rate \eqn{\hat{\mu}}.}
@@ -27,6 +27,9 @@ ci_wz_format_di(mu, xd, s, th, tq, qq, alpha, digits = 5L)
 
 \item{prob_fun}{Function. One of \code{ext_prob_di},
 \code{log_ext_prob_di}, \code{log_ext_comp_di}.}
+
+\item{x}{An \code{ext_di} object with stored confidence limits and
+display modes, used only by \code{ci_wz_format_di}.}
 
 \item{digits}{Integer. Significant digits for formatting (used only by
 \code{ci_wz_format_di}).}
@@ -47,9 +50,8 @@ The w–z method derives CIs by inverting noncentral-\eqn{t}
 distributions for the transformed statistics \eqn{w} and \eqn{z},
 then combining them to form bounds on \eqn{G(w,z)}.
 
-Exact confidence intervals for \eqn{w} and \eqn{z} are obtained by
-numerically solving the noncentral-\eqn{t} quantile equations
-corresponding to the observed statistics.
+The marginal limits are obtained by numerical inversion using
+48-point Gauss-Legendre quadrature for the noncentral-\eqn{t} tails.
 
 The CI for \eqn{G(w,z)} is then approximated by
 \deqn{
@@ -59,9 +61,11 @@ The CI for \eqn{G(w,z)} is then approximated by
 where \eqn{\overline{w}}, \eqn{\underline{w}},
 \eqn{\overline{z}}, and \eqn{\underline{z}} are the upper and lower
 confidence limits for \eqn{w} and \eqn{z}, respectively.
-Across the full parameter space, this approach achieves near-nominal
-coverage. When $z$ is large and positive, $G$ depends only on $w$, so
-exact CIs are available.
+If \eqn{G} fails to decrease along the diagonal from the upper left
+to the lower right, use the range over the rectangle restricted to
+\eqn{w+z>0}. Its minimum is at the upper right and its maximum is at
+the lower left. If the lower left lies on or outside the boundary,
+the upper limit is the limiting value 1. Coverage is approximate.
 
 The argument \code{prob_fun} selects which probability is evaluated:
 \itemize{

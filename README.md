@@ -28,7 +28,27 @@ probability from a time series of population sizes. It supports two
 variance estimators: the default naive maximum-likelihood estimator
 (`method = "naive"`) and an observation-error-and-autocovariance-robust
 estimator (`method = "oear"`). Confidence intervals for extinction
-probability are based on the $w$-$z$ method.
+probability are based on the $w$-$z$ method described in [Hakoyama
+(2026)](https://doi.org/10.1111/2041-210X.70294).
+
+### Confidence intervals in version 1.2.0
+
+The package uses 48-point Gauss-Legendre quadrature to invert the
+noncentral $t$ distribution for the marginal confidence limits of $w$
+and $z$. This improves numerical accuracy when the noncentrality
+parameter is large.
+
+The usual interval uses two opposite corners of the rectangle formed by
+these limits. If the extinction probability fails to decrease from the
+upper left to the lower right, the four-corner rule uses the full range
+over the part of the rectangle where $w + z > 0$. The upper limit is 1
+if the rectangle reaches $w + z = 0$. This rule prevents reversed
+limits. Coverage is approximate, especially for short prediction
+horizons relative to the observation interval.
+
+Printing uses the estimates and confidence limits stored in the result.
+To update an analysis saved with an earlier version, run `ext_di()`
+again on the original data.
 
 ## Example
 

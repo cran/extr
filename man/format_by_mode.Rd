@@ -34,7 +34,7 @@ May be non-finite.}
 
 \item{ci_log_g}{Numeric length-2: \code{c(lower_logG, upper_logG)}.}
 
-\item{ci_log_q}{Numeric length-2: \code{c(upper_logQ, lower_logQ)}.}
+\item{ci_log_q}{Numeric length-2: \code{c(lower_logQ, upper_logQ)}.}
 
 \item{digits}{Integer. Significant digits for numeric formatting.}
 }

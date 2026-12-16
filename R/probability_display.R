@@ -98,7 +98,7 @@ repr_mode <- function(g) {
 #'   May be non-finite.
 #' @param ci_linear_g Numeric length-2: \code{c(lower, upper)} for \eqn{G}.
 #' @param ci_log_g Numeric length-2: \code{c(lower_logG, upper_logG)}.
-#' @param ci_log_q Numeric length-2: \code{c(upper_logQ, lower_logQ)}.
+#' @param ci_log_q Numeric length-2: \code{c(lower_logQ, upper_logQ)}.
 #' @param digits Integer. Significant digits for numeric formatting.
 #'
 #' @return A character scalar formatted for display. Returns \code{"NA"} if the

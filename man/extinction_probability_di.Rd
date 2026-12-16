@@ -14,7 +14,7 @@ log_ext_prob_di(w, z)
 
 log_ext_comp_di(w, z)
 
-ext_prob_format_di(w, z, digits = 5L)
+ext_prob_format_di(x, digits = 5L)
 }
 \arguments{
 \item{w}{Numeric; transformed parameter
@@ -22,6 +22,9 @@ ext_prob_format_di(w, z, digits = 5L)
 
 \item{z}{Numeric; transformed parameter
 \eqn{z=(-\mu t+x_d)/(\sigma\sqrt{t})}.}
+
+\item{x}{An \code{ext_di} object with the stored point estimate and
+display mode, used only by \code{ext_prob_format_di}.}
 
 \item{digits}{Integer; significant digits for formatting (only for
 \code{ext_prob_format_di}).}
@@ -49,8 +52,8 @@ Here \eqn{\Phi} and \eqn{\phi} denote the standard normal CDF and PDF.
 (i) For large \eqn{z}, rewrite the product
 \eqn{\exp((z^2-w^2)/2)\,\Phi(-z)} via the Mills ratio and replace it by an
 8-term asymptotic series when \eqn{z \ge 19}.
-(ii) On the log scale, use log-sum-exp and a stable log-difference
-(\code{log1mexp}) built from \code{log1p}/\code{expm1} to retain tail info.
+(ii) On the log scale, evaluate the sum for \eqn{G} and the difference
+for \eqn{Q} using \code{log1p}.
 
 \strong{Domain.} Scalar inputs are assumed and require \eqn{w+z>0}.
 
@@ -59,8 +62,8 @@ Here \eqn{\Phi} and \eqn{\phi} denote the standard normal CDF and PDF.
 \item \code{ext_prob_di(w,z)}: returns \eqn{G(w,z)} (linear scale).
 \item \code{log_ext_prob_di(w,z)}: returns \eqn{\log G(w,z)}.
 \item \code{log_ext_comp_di(w,z)}: returns \eqn{\log Q(w,z)}.
-\item \code{ext_prob_format_di(w,z,digits)}: formats a point estimate
-using \code{repr_mode()} and \code{format_by_mode()}.
+\item \code{ext_prob_format_di(x,digits)}: formats the stored point
+estimate using its saved display mode.
 }
 }
 \seealso{
